@@ -1,0 +1,59 @@
+{% extends 'lib_base.html' %}
+{% block title %}Search books{% endblock %}
+{% block heading %}Search books{% endblock %}
+{% block content %}
+<form method="GET" class="search-form">
+    <div class="input-group">
+        <label for="title">Title contains</label>
+        <input type="text" id="title" name="title" value="{{ title }}">
+    </div>
+    <div class="input-group">
+        <label for="min_price">Minimum price</label>
+        <input type="number" id="min_price" name="min_price" step="0.01" min="0" value="{{ min_price }}">
+    </div>
+    <div class="input-group">
+        <label for="max_price">Maximum price</label>
+        <input type="number" id="max_price" name="max_price" step="0.01" min="0" value="{{ max_price }}">
+    </div>
+    <div class="input-group">
+        <label for="category_id">Category</label>
+        <select id="category_id" name="category_id">
+            <option value="">All categories</option>
+            {% for c in categories %}
+            <option value="{{ c.category_id }}" {% if category_id|string == c.category_id|string %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn">Search</button>
+</form>
+
+{% if searched %}
+    <div class="section-head">
+        <h3>Results ({{ books|length }})</h3>
+    </div>
+    {% if not books %}
+        <p class="empty">No book matches your search.</p>
+    {% else %}
+    <div class="table-wrap">
+        <table class="data">
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Year</th>
+                <th>Price</th>
+            </tr>
+            {% for b in books %}
+            <tr>
+                <td>{{ b.book_id }}</td>
+                <td><a href="{{ url_for('book_detail', book_id=b.book_id) }}">{{ b.title }}</a></td>
+                <td>{{ b.category }}</td>
+                <td>{{ b.publish_year or '' }}</td>
+                <td>{{ b.price }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% endif %}
+{% endif %}
+{% endblock %}

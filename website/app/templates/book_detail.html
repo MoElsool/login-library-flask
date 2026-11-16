@@ -23,10 +23,14 @@
             <dd>{{ book.book_id }}</dd>
             <dt>Price</dt>
             <dd>{{ book.price }}</dd>
-            {% if book.pages %}
-            <dt>Pages</dt>
-            <dd>{{ book.pages }}</dd>
+            {% if book.publish_year %}
+            <dt>Year</dt>
+            <dd>{{ book.publish_year }}</dd>
             {% endif %}
+            <dt>Publisher</dt>
+            <dd>{{ book.publisher }}</dd>
+            <dt>Category</dt>
+            <dd>{{ book.category }}</dd>
             <dt>Author</dt>
             <dd>{% if author %}<a href="{{ url_for('author_detail', author_id=author.author_id) }}">{{ author.name }}</a>{% endif %} (ID {{ book.author_id }})</dd>
             {% if author and author.country %}

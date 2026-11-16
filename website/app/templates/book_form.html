@@ -29,14 +29,30 @@
                 <input type="number" id="price" name="price" step="0.01" min="0" value="{{ book.get('price', '') }}">
             </div>
             <div class="input-group">
-                <label for="pages">Pages (optional)</label>
-                <input type="number" id="pages" name="pages" step="1" min="1" value="{{ book.get('pages') or '' }}">
+                <label for="publish_year">Publish year (optional)</label>
+                <input type="number" id="publish_year" name="publish_year" step="1" min="1" max="2100" value="{{ book.get('publish_year') or '' }}">
             </div>
             <div class="input-group">
                 <label for="author_id">Author</label>
                 <select id="author_id" name="author_id">
                     {% for a in authors %}
                     <option value="{{ a.author_id }}" {% if book.get('author_id')|string == a.author_id|string %}selected{% endif %}>{{ a.name }} (ID {{ a.author_id }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="publisher_id">Publisher</label>
+                <select id="publisher_id" name="publisher_id">
+                    {% for p in publishers %}
+                    <option value="{{ p.publisher_id }}" {% if book.get('publisher_id')|string == p.publisher_id|string %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="category_id">Category</label>
+                <select id="category_id" name="category_id">
+                    {% for c in categories %}
+                    <option value="{{ c.category_id }}" {% if book.get('category_id')|string == c.category_id|string %}selected{% endif %}>{{ c.name }}</option>
                     {% endfor %}
                 </select>
             </div>
