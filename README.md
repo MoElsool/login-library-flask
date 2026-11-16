@@ -1,4 +1,4 @@
-# Lab 3: Foreign Keys and Simple SQL
+# Lab 4: The Library Database and its Website
 ## 1. Team
 
 | Name | ID 
@@ -8,7 +8,7 @@
 
 Introduction to Database Systems, Alexandria National University, Fall 2026.
 
-This repository has the two problems of Lab 3 and the website. The website is the Lab 2 Login & To-Do application, continued with the new library pages (Problem 2).
+This repository has the two problems of Lab 4 and the website. The website is the Lab 2 login application, continued through Lab 3 (library books and authors) and now with the new search and report pages of Problem 2.
 
 ## 1. What is in this folder
 
@@ -17,15 +17,16 @@ This repository has the two problems of Lab 3 and the website. The website is th
 | problem1_DDL.sql | creates the `company` database and its tables |
 | problem1_DML.sql | inserts the rows (5 employees, 3 departments, 4 projects) |
 | problem1_Answers.txt | the SQL and the output for Q1.1 to Q1.3 |
-| problem2_DDL.sql | creates the `library` database (AUTHOR and BOOK) |
-| problem2_DML.sql | seed data (9 authors, 18 books) |
-| website/ | the Lab 2 website with the new library pages |
+| problem2_DDL.sql | creates the `library` database with its six tables (AUTHOR, PUBLISHER, CATEGORY, BOOK, MEMBER, LOAN) |
+| problem2_DML.sql | seed data (10 authors, 3 publishers, 4 categories, 18 books, 5 members, 12 loans) |
+| problem2_Queries.sql | the SQL of the pages F2.1 to F2.6, each one after a `-- F2.x` comment |
+| website/ | the website with the library pages and the new search and report pages |
 
 ## 2. Technology
 
 - **Back end:** Python 3, Flask, PyMySQL (plain SQL with `%s` parameters, no ORM), bcrypt, python-dotenv
 - **Front end:** HTML, CSS (own stylesheet), JavaScript
-- **Database:** MySQL. Three databases are used: `company` (Problem 1), `library` (Problem 2) and `registration` (the Lab 2 users and to-dos).
+- **Database:** MySQL. Three databases are used: `company` (Problem 1), `library` (Problem 2) and `registration` (the Lab 2 users).
 
 ## 3. How to run it (from an empty machine)
 
@@ -60,31 +61,54 @@ This repository has the two problems of Lab 3 and the website. The website is th
    ```
    python main.py
    ```
-8. Open http://127.0.0.1:5000 in the browser, register a new account (or log in) and click **Library** at the top of the to-do page. The library page is also at http://127.0.0.1:5000/library.
+8. Open http://127.0.0.1:5000 in the browser, register a new account (or log in). You land on the library page, and the menu on top leads to the new pages.
 
 To try the Problem 1 queries by hand: `mysql -u root -p company`.
 
-## 4. Lab 3 features (library, Problem 2)
+## 4. Lab 4 pages (Problem 2)
 
-The library pages need a logged-in user, like the to-do list. A visitor who is not logged in is sent to the login page.
+All the new pages are in the menu under the title of the library page and need a logged-in user. The SQL of each page is also in `problem2_Queries.sql`, so it can be run in the MySQL client.
 
-- **F2.1 Show:** `/library` shows the table of books (with the `author_id` of each book) and the table of authors.
-- **Book page:** clicking a book title opens its page (cover, price, author, with Edit and Delete buttons).
-- **Author page:** clicking an author name opens the page of the author (photo, country and the list of their books, each one a link to its book page).
-- **Read a book:** the add and edit forms have an optional PDF upload. A book with a file shows a **Read book** button on its page, which opens the PDF in the browser (only for logged-in users). The files are saved in `website/app/book_files/` named with the id of the book, and they are deleted together with the book.
-- **Pages:** each book has an optional number of pages (`pages` column in BOOK, a whole number from 1 to 100000). It is shown in the table and on the book page, and can be set when adding or editing a book.
-- **F2.2 Add:** the **Add book** and **Add author** buttons. The author of a book is chosen from a list of the existing authors.
-- **F2.3 Edit:** the **Edit** button on each row of both tables.
-- **F2.4 Remove a book:** the **Delete** button on each book (a browser confirmation comes first).
-- **F2.5 Remove an author:** the **Delete** button on each author. The books of that author are deleted too (`ON DELETE CASCADE` in the database), and the confirmation says so.
-- **Checks on the server:** an empty title or name, a price that is not a number, a text that is too long and an author that does not exist are refused with a message, and the database is not touched.
-- **Bonus, images:** the add and edit forms have an optional cover (books) and photo (authors). Allowed types: png, jpg, jpeg, webp, gif. The files are saved in `website/app/static/uploads/books/` and `website/app/static/uploads/authors/`, named with the id of the book or author, and they are deleted together with the row. A row without an image shows its first letter. The dark mode of Lab 2 works on the new pages too.
+| Page | Address | What it shows |
+|---|---|---|
+| F2.1 Search books | `/library/search` | form with a title keyword (`LIKE`), a minimum and a maximum price (`BETWEEN`) and a category list; the matching books, cheapest first. Every field is optional. |
+| F2.2 Catalogue | `/library/catalogue` | all the books with the author, publisher and category names (`JOIN`) |
+| F2.3 Reports | `/library/reports` | (a) books and average price of each category, (b) authors with at least 2 books (`HAVING`), (c) total, smallest and largest price |
+| F2.4 Loans | `/library/loans` | (a) loans not returned yet, (b) members who never borrowed, (c) books never borrowed (`LEFT JOIN`) |
+| F2.5 Most borrowed | `/library/most-borrowed` | the 3 books with the most loans and the member with the most loans (`ORDER BY`, `LIMIT`) |
+| F2.6 Authors and books | `/library/authors-books` | (a) every author with the number of books, also the authors with 0, (b) the books whose author and publisher are from the same country |
 
-## 5. Lab 2 features (login and to-do)
+- **Bonus, placeholders:** the search form of F2.1 does not build the SQL text with what the user typed. The title, the prices and the category are sent as parameters (`%s`) to PyMySQL, and only the `AND b.category_id = %s` part is added to the query when a category is chosen.
+- **Checks:** a price that is not a number, or a minimum bigger than the maximum, is refused with a message and no query is run.
 
-The Lab 2 application as described in the Lab 2 report. It is unchanged, except for a **Library** link on the to-do page.
+### Borrow a book (extra)
+
+The page `/library/borrow` lets a member borrow a book:
+
+- Choose the book (only the books that are not borrowed now), the member and the number of days (1 to 60). The loan is saved with today as `loan_date` and today plus the days as `due_date`.
+- The price of the book is added to the member: the page shows the total price of the books each member has now. When the book is returned (the **Return** button, which sets `return_date`), its price is taken off again.
+- A book that is already borrowed, a member that does not exist and a wrong number of days are refused with a message.
+- For this, the table LOAN has one more column, `due_date`, after `loan_date`.
+
+### Seed data
+
+The data of `problem2_DML.sql` has what the discussion needs: Naguib Mahfouz and Taha Hussein are both from Egypt; Elif Shafak has no books; Naguib Mahfouz wrote 3 books; Dar El Shorouk is a publisher from Egypt (like two authors) and Penguin Books from the United Kingdom (like three authors); "The Brothers Karamazov" (16.50) and "Kafka on the Shore" (15.75) cost between 15 and 20; many books were never borrowed; Mariam Samir has no loans; three loans have no `return_date` yet.
+
+## 5. Lab 3 pages (books and authors)
+
+These pages came from Lab 3 and are only adjusted to the new schema. The `/library` page shows the table of books and the table of authors.
+
+- **Add, edit and delete** a book or an author with the buttons of the page. A book now has a **publish year** (optional), a **publisher** and a **category**, chosen from lists, together with its author.
+- **Book page and author page:** click a title or a name. The book page shows the publisher and the category too.
+- **Delete an author:** the books of that author are deleted too (`ON DELETE CASCADE`), and so are the loans of those books.
+- **Read a book:** optional PDF upload, shown as a **Read book** button on the page of the book.
+- **Images:** optional cover (books) and photo (authors), saved in `website/app/static/uploads/`.
+- **Checks on the server:** an empty title or name, a wrong price or year, and an author, publisher or category that does not exist are refused with a message.
+
+## 6. Lab 2 features (login)
+
+The Lab 2 login as described in the Lab 2 report.
 
 - **Register and login:** name, e-mail and password with bcrypt hashes. A duplicate e-mail shows `Email Already Exists`, a wrong login shows `Invalid email or password`.
-- **Private to-do list:** add, edit, mark as done and delete, only for the logged-in user. `UPDATE` and `DELETE` always contain `AND user_id = %s`.
 - **Checks in the browser and on the server**, with the exact messages of the lab.
-- **Bonus:** dark mode (the button on every page) and the count of open to-dos.
+- **Bonus:** dark mode (the button on every page).
