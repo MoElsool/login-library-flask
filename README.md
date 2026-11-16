@@ -1,4 +1,4 @@
-# Lab 4: The Library Database and its Website
+# Lab 4: (Continue on lab 3 library) The Library Database and its Website
 ## 1. Team
 
 | Name | ID 
@@ -14,9 +14,6 @@ This repository has the two problems of Lab 4 and the website. The website is th
 
 | File | What it is |
 |---|---|
-| problem1_DDL.sql | creates the `company` database and its tables |
-| problem1_DML.sql | inserts the rows (5 employees, 3 departments, 4 projects) |
-| problem1_Answers.txt | the SQL and the output for Q1.1 to Q1.3 |
 | problem2_DDL.sql | creates the `library` database with its six tables (AUTHOR, PUBLISHER, CATEGORY, BOOK, MEMBER, LOAN) |
 | problem2_DML.sql | seed data (10 authors, 3 publishers, 4 categories, 18 books, 5 members, 12 loans) |
 | problem2_Queries.sql | the SQL of the pages F2.1 to F2.6, each one after a `-- F2.x` comment |
@@ -26,7 +23,7 @@ This repository has the two problems of Lab 4 and the website. The website is th
 
 - **Back end:** Python 3, Flask, PyMySQL (plain SQL with `%s` parameters, no ORM), bcrypt, python-dotenv
 - **Front end:** HTML, CSS (own stylesheet), JavaScript
-- **Database:** MySQL. Three databases are used: `company` (Problem 1), `library` (Problem 2) and `registration` (the Lab 2 users).
+- **Database:** MySQL. two databases are used:`library` (Problem 2) and `registration` (the Lab 2 users).
 
 ## 3. How to run it (from an empty machine)
 
@@ -38,8 +35,6 @@ This repository has the two problems of Lab 4 and the website. The website is th
    ```
 3. Build the databases. Each DDL file drops and recreates its database, so these commands can be run again at any time. Run the DDL before the DML:
    ```
-   mysql -u root -p < problem1_DDL.sql
-   mysql -u root -p < problem1_DML.sql
    mysql -u root -p < problem2_DDL.sql
    mysql -u root -p < problem2_DML.sql
    mysql -u root -p < website/database/schema.sql
