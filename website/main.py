@@ -2,6 +2,7 @@ import os
 import re
 import glob
 import pymysql
+from datetime import date, timedelta
 import bcrypt
 from dotenv import load_dotenv
 from flask import (
@@ -257,7 +258,7 @@ def valid_price(text):
     return 0 <= value < 100000000
 
 
-def check_book(title, price, author_id, pages):
+def check_book(title, price, year, author_id, publisher_id, category_id):
     errors = []
     if not title:
         errors.append("Title is required")
@@ -267,15 +268,39 @@ def check_book(title, price, author_id, pages):
         errors.append("Price is required")
     elif not valid_price(price):
         errors.append("Price must be a number, 0 or more")
-    if pages and not (pages.isdigit() and 1 <= int(pages) <= 100000):
-        errors.append("Pages must be a whole number between 1 and 100000")
+    if year and not (year.isdigit() and 1 <= int(year) <= 2100):
+        errors.append("Year must be a whole number between 1 and 2100")
     if not author_id:
         errors.append("Author is required")
     elif not run_library(
-        "SELECT author_id FROM author WHERE author_id = %s;", (author_id,), fetch="one"
+        "SELECT author_id FROM AUTHOR WHERE author_id = %s;", (author_id,), fetch="one"
     ):
         errors.append("This author does not exist")
+    if not publisher_id:
+        errors.append("Publisher is required")
+    elif not run_library(
+        "SELECT publisher_id FROM PUBLISHER WHERE publisher_id = %s;",
+        (publisher_id,),
+        fetch="one",
+    ):
+        errors.append("This publisher does not exist")
+    if not category_id:
+        errors.append("Category is required")
+    elif not run_library(
+        "SELECT category_id FROM CATEGORY WHERE category_id = %s;",
+        (category_id,),
+        fetch="one",
+    ):
+        errors.append("This category does not exist")
     return errors
+
+
+def book_choices():
+    # the lists for the three drop-downs of the book form
+    authors = run_library("SELECT author_id, name FROM AUTHOR ORDER BY name;")
+    publishers = run_library("SELECT publisher_id, name FROM PUBLISHER ORDER BY name;")
+    categories = run_library("SELECT category_id, name FROM CATEGORY ORDER BY name;")
+    return authors, publishers, categories
 
 
 def check_author(name, country):
@@ -294,8 +319,8 @@ def library():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    books = run_library("SELECT * FROM book ORDER BY book_id;")
-    authors = run_library("SELECT * FROM author ORDER BY author_id;")
+    books = run_library("SELECT * FROM BOOK ORDER BY book_id;")
+    authors = run_library("SELECT * FROM AUTHOR ORDER BY author_id;")
     for b in books:
         b["cover"] = image_for("books", b["book_id"])
     for a in authors:
@@ -311,12 +336,18 @@ def book_detail(book_id):
         return redirect(url_for("login"))
 
     book = run_library(
-        "SELECT * FROM book WHERE book_id = %s;", (book_id,), fetch="one"
+        "SELECT b.*, p.name AS publisher, c.name AS category "
+        "FROM BOOK b "
+        "JOIN PUBLISHER p ON b.publisher_id = p.publisher_id "
+        "JOIN CATEGORY c ON b.category_id = c.category_id "
+        "WHERE b.book_id = %s;",
+        (book_id,),
+        fetch="one",
     )
     if book is None:
         abort(404)
     author = run_library(
-        "SELECT * FROM author WHERE author_id = %s;", (book["author_id"],), fetch="one"
+        "SELECT * FROM AUTHOR WHERE author_id = %s;", (book["author_id"],), fetch="one"
     )
     book["cover"] = image_for("books", book_id)
     return render_template(
@@ -341,29 +372,39 @@ def add_book():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    authors = run_library("SELECT author_id, name FROM author ORDER BY name;")
+    authors, publishers, categories = book_choices()
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         price = request.form.get("price", "").strip()
+        year = request.form.get("publish_year", "").strip()
         author_id = request.form.get("author_id", "")
-        pages = request.form.get("pages", "").strip()
-        errors = check_book(title, price, author_id, pages)
+        publisher_id = request.form.get("publisher_id", "")
+        category_id = request.form.get("category_id", "")
+        errors = check_book(title, price, year, author_id, publisher_id, category_id)
         if errors:
             for err in errors:
                 flash(err, "error")
             form = {
                 "title": title,
                 "price": price,
+                "publish_year": year,
                 "author_id": author_id,
-                "pages": pages,
+                "publisher_id": publisher_id,
+                "category_id": category_id,
             }
             return render_template(
-                "book_form.html", book=form, authors=authors, editing=False
+                "book_form.html",
+                book=form,
+                authors=authors,
+                publishers=publishers,
+                categories=categories,
+                editing=False,
             )
 
         new_id = run_library(
-            "INSERT INTO book (title, price, author_id, pages) VALUES (%s, %s, %s, %s);",
-            (title, price, author_id, pages or None),
+            "INSERT INTO BOOK (title, price, publish_year, author_id, publisher_id, category_id) "
+            "VALUES (%s, %s, %s, %s, %s, %s);",
+            (title, price, year or None, author_id, publisher_id, category_id),
             fetch=None,
         )
         save_image("books", new_id, request.files.get("cover"))
@@ -371,7 +412,14 @@ def add_book():
         flash("Book added", "success")
         return redirect(url_for("library"))
 
-    return render_template("book_form.html", book={}, authors=authors, editing=False)
+    return render_template(
+        "book_form.html",
+        book={},
+        authors=authors,
+        publishers=publishers,
+        categories=categories,
+        editing=False,
+    )
 
 
 @app.route("/library/books/edit/<int:book_id>", methods=["GET", "POST"])
@@ -380,18 +428,20 @@ def edit_book(book_id):
         return redirect(url_for("login"))
 
     book = run_library(
-        "SELECT * FROM book WHERE book_id = %s;", (book_id,), fetch="one"
+        "SELECT * FROM BOOK WHERE book_id = %s;", (book_id,), fetch="one"
     )
     if book is None:
         abort(404)
-    authors = run_library("SELECT author_id, name FROM author ORDER BY name;")
+    authors, publishers, categories = book_choices()
 
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         price = request.form.get("price", "").strip()
+        year = request.form.get("publish_year", "").strip()
         author_id = request.form.get("author_id", "")
-        pages = request.form.get("pages", "").strip()
-        errors = check_book(title, price, author_id, pages)
+        publisher_id = request.form.get("publisher_id", "")
+        category_id = request.form.get("category_id", "")
+        errors = check_book(title, price, year, author_id, publisher_id, category_id)
         if errors:
             for err in errors:
                 flash(err, "error")
@@ -399,21 +449,26 @@ def edit_book(book_id):
                 "book_id": book_id,
                 "title": title,
                 "price": price,
+                "publish_year": year,
                 "author_id": author_id,
-                "pages": pages,
+                "publisher_id": publisher_id,
+                "category_id": category_id,
                 "cover": image_for("books", book_id),
             }
             return render_template(
                 "book_form.html",
                 book=form,
                 authors=authors,
+                publishers=publishers,
+                categories=categories,
                 editing=True,
                 has_file=has_book_file(book_id),
             )
 
         run_library(
-            "UPDATE book SET title = %s, price = %s, author_id = %s, pages = %s WHERE book_id = %s;",
-            (title, price, author_id, pages or None, book_id),
+            "UPDATE BOOK SET title = %s, price = %s, publish_year = %s, author_id = %s, "
+            "publisher_id = %s, category_id = %s WHERE book_id = %s;",
+            (title, price, year or None, author_id, publisher_id, category_id, book_id),
             fetch=None,
         )
         save_image("books", book_id, request.files.get("cover"))
@@ -426,6 +481,8 @@ def edit_book(book_id):
         "book_form.html",
         book=book,
         authors=authors,
+        publishers=publishers,
+        categories=categories,
         editing=True,
         has_file=has_book_file(book_id),
     )
@@ -436,7 +493,7 @@ def delete_book(book_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    run_library("DELETE FROM book WHERE book_id = %s;", (book_id,), fetch=None)
+    run_library("DELETE FROM BOOK WHERE book_id = %s;", (book_id,), fetch=None)
     remove_image("books", book_id)
     remove_book_file(book_id)
     flash("Book removed", "success")
@@ -449,12 +506,12 @@ def author_detail(author_id):
         return redirect(url_for("login"))
 
     author = run_library(
-        "SELECT * FROM author WHERE author_id = %s;", (author_id,), fetch="one"
+        "SELECT * FROM AUTHOR WHERE author_id = %s;", (author_id,), fetch="one"
     )
     if author is None:
         abort(404)
     books = run_library(
-        "SELECT * FROM book WHERE author_id = %s ORDER BY book_id;", (author_id,)
+        "SELECT * FROM BOOK WHERE author_id = %s ORDER BY book_id;", (author_id,)
     )
     for b in books:
         b["cover"] = image_for("books", b["book_id"])
@@ -478,7 +535,7 @@ def add_author():
             return render_template("author_form.html", author=form, editing=False)
 
         new_id = run_library(
-            "INSERT INTO author (name, country) VALUES (%s, %s);",
+            "INSERT INTO AUTHOR (name, country) VALUES (%s, %s);",
             (name, country or None),
             fetch=None,
         )
@@ -495,7 +552,7 @@ def edit_author(author_id):
         return redirect(url_for("login"))
 
     author = run_library(
-        "SELECT * FROM author WHERE author_id = %s;", (author_id,), fetch="one"
+        "SELECT * FROM AUTHOR WHERE author_id = %s;", (author_id,), fetch="one"
     )
     if author is None:
         abort(404)
@@ -516,7 +573,7 @@ def edit_author(author_id):
             return render_template("author_form.html", author=form, editing=True)
 
         run_library(
-            "UPDATE author SET name = %s, country = %s WHERE author_id = %s;",
+            "UPDATE AUTHOR SET name = %s, country = %s WHERE author_id = %s;",
             (name, country or None, author_id),
             fetch=None,
         )
@@ -533,14 +590,310 @@ def delete_author(author_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    books = run_library("SELECT book_id FROM book WHERE author_id = %s;", (author_id,))
-    run_library("DELETE FROM author WHERE author_id = %s;", (author_id,), fetch=None)
+    books = run_library("SELECT book_id FROM BOOK WHERE author_id = %s;", (author_id,))
+    run_library("DELETE FROM AUTHOR WHERE author_id = %s;", (author_id,), fetch=None)
     for b in books:
         remove_image("books", b["book_id"])
         remove_book_file(b["book_id"])
     remove_image("authors", author_id)
     flash("Author removed together with their books", "success")
     return redirect(url_for("library"))
+
+
+# ----------------- LAB 4 PAGES -----------------
+# F2.1 Search books
+@app.route("/library/search")
+def search_books():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    categories = run_library("SELECT category_id, name FROM CATEGORY ORDER BY name;")
+    title = request.args.get("title", "").strip()
+    min_price = request.args.get("min_price", "").strip()
+    max_price = request.args.get("max_price", "").strip()
+    category_id = request.args.get("category_id", "")
+    searched = bool(request.args)
+    books = []
+
+    if searched:
+        errors = []
+        if min_price and not valid_price(min_price):
+            errors.append("Minimum price must be a number, 0 or more")
+        if max_price and not valid_price(max_price):
+            errors.append("Maximum price must be a number, 0 or more")
+        if (
+            not errors
+            and min_price
+            and max_price
+            and float(min_price) > float(max_price)
+        ):
+            errors.append("Minimum price is bigger than the maximum price")
+
+        if errors:
+            for err in errors:
+                flash(err, "error")
+            searched = False
+        else:
+            # the user text goes in as parameters (%s), never inside the SQL text
+            sql = (
+                "SELECT b.book_id, b.title, b.price, b.publish_year, c.name AS category "
+                "FROM BOOK b JOIN CATEGORY c ON b.category_id = c.category_id "
+                "WHERE b.title LIKE %s AND b.price BETWEEN %s AND %s"
+            )
+            args = ["%" + title + "%", min_price or 0, max_price or 99999999]
+            if category_id:
+                sql += " AND b.category_id = %s"
+                args.append(category_id)
+            sql += " ORDER BY b.price ASC;"
+            books = run_library(sql, tuple(args))
+
+    return render_template(
+        "search.html",
+        books=books,
+        categories=categories,
+        searched=searched,
+        title=title,
+        min_price=min_price,
+        max_price=max_price,
+        category_id=category_id,
+    )
+
+
+# F2.2 Catalogue
+@app.route("/library/catalogue")
+def catalogue():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    books = run_library(
+        "SELECT b.book_id, b.title, a.name AS author, p.name AS publisher, "
+        "c.name AS category, b.publish_year, b.price "
+        "FROM BOOK b "
+        "JOIN AUTHOR a ON b.author_id = a.author_id "
+        "JOIN PUBLISHER p ON b.publisher_id = p.publisher_id "
+        "JOIN CATEGORY c ON b.category_id = c.category_id "
+        "ORDER BY b.book_id;"
+    )
+    return render_template("catalogue.html", books=books)
+
+
+# F2.3 Reports
+@app.route("/library/reports")
+def reports():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    by_category = run_library(
+        "SELECT c.name AS category, COUNT(b.book_id) AS total_books, AVG(b.price) AS average_price "
+        "FROM CATEGORY c JOIN BOOK b ON c.category_id = b.category_id "
+        "GROUP BY c.category_id, c.name ORDER BY c.name;"
+    )
+    busy_authors = run_library(
+        "SELECT a.name AS author, COUNT(b.book_id) AS total_books "
+        "FROM AUTHOR a JOIN BOOK b ON a.author_id = b.author_id "
+        "GROUP BY a.author_id, a.name "
+        "HAVING COUNT(b.book_id) >= 2 "
+        "ORDER BY total_books DESC, a.name;"
+    )
+    prices = run_library(
+        "SELECT SUM(price) AS total_price, MIN(price) AS smallest_price, "
+        "MAX(price) AS largest_price FROM BOOK;",
+        fetch="one",
+    )
+    return render_template(
+        "reports.html",
+        by_category=by_category,
+        busy_authors=busy_authors,
+        prices=prices,
+    )
+
+
+# F2.4 Loans
+@app.route("/library/loans")
+def loans():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    not_returned = run_library(
+        "SELECT l.loan_id, b.title AS book, m.name AS member, l.loan_date "
+        "FROM LOAN l "
+        "JOIN BOOK b ON l.book_id = b.book_id "
+        "JOIN MEMBER m ON l.member_id = m.member_id "
+        "WHERE l.return_date IS NULL ORDER BY l.loan_date;"
+    )
+    no_loan_members = run_library(
+        "SELECT m.member_id, m.name, m.email, m.join_date "
+        "FROM MEMBER m LEFT JOIN LOAN l ON m.member_id = l.member_id "
+        "WHERE l.loan_id IS NULL;"
+    )
+    never_borrowed = run_library(
+        "SELECT b.book_id, b.title, b.price "
+        "FROM BOOK b LEFT JOIN LOAN l ON b.book_id = l.book_id "
+        "WHERE l.loan_id IS NULL ORDER BY b.book_id;"
+    )
+    return render_template(
+        "loans.html",
+        not_returned=not_returned,
+        no_loan_members=no_loan_members,
+        never_borrowed=never_borrowed,
+    )
+
+
+# F2.5 Most borrowed
+@app.route("/library/most-borrowed")
+def most_borrowed():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    top_books = run_library(
+        "SELECT b.title, COUNT(l.loan_id) AS times_borrowed "
+        "FROM BOOK b JOIN LOAN l ON b.book_id = l.book_id "
+        "GROUP BY b.book_id, b.title "
+        "ORDER BY times_borrowed DESC, b.title LIMIT 3;"
+    )
+    top_member = run_library(
+        "SELECT m.name AS member, COUNT(l.loan_id) AS total_loans "
+        "FROM MEMBER m JOIN LOAN l ON m.member_id = l.member_id "
+        "GROUP BY m.member_id, m.name "
+        "ORDER BY total_loans DESC, m.name LIMIT 1;",
+        fetch="one",
+    )
+    return render_template(
+        "most_borrowed.html", top_books=top_books, top_member=top_member
+    )
+
+
+# F2.6 Authors and books
+@app.route("/library/authors-books")
+def authors_books():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    author_counts = run_library(
+        "SELECT a.author_id, a.name AS author, a.country, COUNT(b.book_id) AS total_books "
+        "FROM AUTHOR a LEFT JOIN BOOK b ON a.author_id = b.author_id "
+        "GROUP BY a.author_id, a.name, a.country "
+        "ORDER BY total_books DESC, a.name;"
+    )
+    same_country = run_library(
+        "SELECT b.title AS book, a.name AS author, p.name AS publisher, a.country "
+        "FROM BOOK b "
+        "JOIN AUTHOR a ON b.author_id = a.author_id "
+        "JOIN PUBLISHER p ON b.publisher_id = p.publisher_id "
+        "WHERE a.country = p.country ORDER BY a.country, b.title;"
+    )
+    return render_template(
+        "authors_books.html", author_counts=author_counts, same_country=same_country
+    )
+
+
+# ----------------- BORROW A BOOK -----------------
+@app.route("/library/borrow", methods=["GET", "POST"])
+def borrow():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    if request.method == "POST":
+        book_id = request.form.get("book_id", "")
+        member_id = request.form.get("member_id", "")
+        days = request.form.get("days", "").strip()
+
+        errors = []
+        book = None
+        if not book_id:
+            errors.append("Choose a book")
+        else:
+            book = run_library(
+                "SELECT book_id, title, price FROM BOOK WHERE book_id = %s;",
+                (book_id,),
+                fetch="one",
+            )
+            if book is None:
+                errors.append("This book does not exist")
+            elif run_library(
+                "SELECT loan_id FROM LOAN WHERE book_id = %s AND return_date IS NULL;",
+                (book_id,),
+                fetch="one",
+            ):
+                errors.append("This book is already borrowed")
+        if not member_id:
+            errors.append("Choose a member")
+        elif not run_library(
+            "SELECT member_id FROM MEMBER WHERE member_id = %s;",
+            (member_id,),
+            fetch="one",
+        ):
+            errors.append("This member does not exist")
+        if not (days.isdigit() and 1 <= int(days) <= 60):
+            errors.append("Days must be a whole number between 1 and 60")
+
+        if errors:
+            for err in errors:
+                flash(err, "error")
+        else:
+            today = date.today()
+            due = today + timedelta(days=int(days))
+            run_library(
+                "INSERT INTO LOAN (book_id, member_id, loan_date, due_date) VALUES (%s, %s, %s, %s);",
+                (book_id, member_id, today, due),
+                fetch=None,
+            )
+            flash(
+                "Borrowed for "
+                + days
+                + " days, back on "
+                + str(due)
+                + ". The price of the book ("
+                + str(book["price"])
+                + ") is added to the member.",
+                "success",
+            )
+        return redirect(url_for("borrow"))
+
+    available = run_library(
+        "SELECT b.book_id, b.title, b.price "
+        "FROM BOOK b LEFT JOIN LOAN l ON b.book_id = l.book_id AND l.return_date IS NULL "
+        "WHERE l.loan_id IS NULL ORDER BY b.title;"
+    )
+    members = run_library("SELECT member_id, name FROM MEMBER ORDER BY name;")
+    open_loans = run_library(
+        "SELECT l.loan_id, b.title, b.price, m.name AS member, l.loan_date, l.due_date "
+        "FROM LOAN l "
+        "JOIN BOOK b ON l.book_id = b.book_id "
+        "JOIN MEMBER m ON l.member_id = m.member_id "
+        "WHERE l.return_date IS NULL ORDER BY l.due_date;"
+    )
+    for l in open_loans:
+        l["late"] = l["due_date"] is not None and str(l["due_date"]) < str(date.today())
+    owed = run_library(
+        "SELECT m.name AS member, SUM(b.price) AS total "
+        "FROM LOAN l "
+        "JOIN BOOK b ON l.book_id = b.book_id "
+        "JOIN MEMBER m ON l.member_id = m.member_id "
+        "WHERE l.return_date IS NULL "
+        "GROUP BY m.member_id, m.name ORDER BY m.name;"
+    )
+    return render_template(
+        "borrow.html",
+        available=available,
+        members=members,
+        open_loans=open_loans,
+        owed=owed,
+    )
+
+
+@app.route("/library/return/<int:loan_id>", methods=["POST"])
+def return_loan(loan_id):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    run_library(
+        "UPDATE LOAN SET return_date = %s WHERE loan_id = %s AND return_date IS NULL;",
+        (date.today(), loan_id),
+        fetch=None,
+    )
+    flash("Book returned", "success")
+    return redirect(url_for("borrow"))
 
 
 # ----------------- ERRORS -----------------
@@ -551,4 +904,4 @@ def handle_error(e):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(debug=True, use_reloader=False)
