@@ -1,0 +1,26 @@
+{% extends 'lib_base.html' %}
+{% block title %}Above the average{% endblock %}
+{% block heading %}Above the average{% endblock %}
+{% block content %}
+<div class="section-head"><h3>Books that cost more than the average price of the library</h3></div>
+{% if not books %}
+    <p class="empty">No book costs more than the average.</p>
+{% else %}
+<div class="table-wrap">
+    <table class="data">
+        <tr>
+            <th>Title</th>
+            <th>Price</th>
+            <th>Average price of the library</th>
+        </tr>
+        {% for b in books %}
+        <tr>
+            <td>{{ b.title }}</td>
+            <td>{{ '%.2f'|format(b.price) }}</td>
+            <td>{{ '%.2f'|format(b.average_price) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+{% endblock %}

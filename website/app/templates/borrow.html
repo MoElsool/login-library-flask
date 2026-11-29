@@ -1,0 +1,84 @@
+{% extends 'lib_base.html' %}
+{% block title %}Borrow a book{% endblock %}
+{% block heading %}Borrow a book{% endblock %}
+{% block content %}
+{% if not available %}
+    <p class="empty">All the books are borrowed right now.</p>
+{% else %}
+<form method="POST" class="search-form">
+    <div class="input-group">
+        <label for="book_id">Book</label>
+        <select id="book_id" name="book_id">
+            {% for b in available %}
+            <option value="{{ b.book_id }}">{{ b.title }} ({{ b.price }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="input-group">
+        <label for="member_id">Member</label>
+        <select id="member_id" name="member_id">
+            {% for m in members %}
+            <option value="{{ m.member_id }}">{{ m.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="input-group">
+        <label for="days">Days (1 to 60)</label>
+        <input type="number" id="days" name="days" step="1" min="1" max="60" value="14">
+    </div>
+    <button type="submit" class="btn">Borrow</button>
+</form>
+{% endif %}
+
+<div class="section-head"><h3>Books out now</h3></div>
+{% if not open_loans %}
+    <p class="empty">No book is borrowed right now.</p>
+{% else %}
+<div class="table-wrap">
+    <table class="data">
+        <tr>
+            <th>Book</th>
+            <th>Member</th>
+            <th>Borrowed</th>
+            <th>Back on</th>
+            <th>Price</th>
+            <th></th>
+        </tr>
+        {% for l in open_loans %}
+        <tr>
+            <td>{{ l.title }}</td>
+            <td>{{ l.member }}</td>
+            <td>{{ l.loan_date }}</td>
+            <td>{{ l.due_date or '' }}{% if l.late %} (late){% endif %}</td>
+            <td>{{ l.price }}</td>
+            <td>
+                <form action="{{ url_for('return_loan', loan_id=l.loan_id) }}" method="POST">
+                    <button type="submit" class="btn-small">Return</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+<div class="section-head"><h3>Price added to each member</h3></div>
+{% if not owed %}
+    <p class="empty">Nothing to pay.</p>
+{% else %}
+<div class="table-wrap">
+    <table class="data">
+        <tr>
+            <th>Member</th>
+            <th>Total of the books they have</th>
+        </tr>
+        {% for o in owed %}
+        <tr>
+            <td>{{ o.member }}</td>
+            <td>{{ o.total }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'lib_base.html' %}
+{% block title %}Authors and books{% endblock %}
+{% block heading %}Authors and books{% endblock %}
+{% block content %}
+<div class="section-head"><h3>Number of books of each author</h3></div>
+{% if not author_counts %}
+    <p class="empty">There are no authors yet.</p>
+{% else %}
+<div class="table-wrap">
+    <table class="data">
+        <tr>
+            <th>ID</th>
+            <th>Author</th>
+            <th>Country</th>
+            <th>Books</th>
+        </tr>
+        {% for r in author_counts %}
+        <tr>
+            <td>{{ r.author_id }}</td>
+            <td><a href="{{ url_for('author_detail', author_id=r.author_id) }}">{{ r.author }}</a></td>
+            <td>{{ r.country or '' }}</td>
+            <td>{{ r.total_books }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+<div class="section-head"><h3>Books where the author and the publisher are from the same country</h3></div>
+{% if not same_country %}
+    <p class="empty">No book found.</p>
+{% else %}
+<div class="table-wrap">
+    <table class="data">
+        <tr>
+            <th>Book</th>
+            <th>Author</th>
+            <th>Publisher</th>
+            <th>Country</th>
+        </tr>
+        {% for r in same_country %}
+        <tr>
+            <td>{{ r.book }}</td>
+            <td>{{ r.author }}</td>
+            <td>{{ r.publisher }}</td>
+            <td>{{ r.country }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+{% endblock %}
