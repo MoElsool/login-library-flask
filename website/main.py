@@ -896,6 +896,7 @@ def return_loan(loan_id):
     return redirect(url_for("borrow"))
 
 
+<<<<<<< HEAD
 # ----------------- LAB 5 PAGES -----------------
 # Lab 5 F2.1 Above the average (scalar subquery, uses the view book_details)
 @app.route("/library/above-average")
@@ -1055,6 +1056,8 @@ def countries_people():
     )
 
 
+=======
+>>>>>>> 4f04834e4747070a882b5927335c88b8681ccc57
 # ----------------- ERRORS -----------------
 @app.errorhandler(404)
 @app.errorhandler(500)
