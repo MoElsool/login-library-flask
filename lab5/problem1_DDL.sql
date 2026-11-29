@@ -1,0 +1,69 @@
+DROP DATABASE IF EXISTS company;
+CREATE DATABASE company;
+USE company;
+
+CREATE TABLE EMPLOYEE (
+    ssn CHAR(9) NOT NULL,
+    fname VARCHAR(30) NOT NULL,
+    lname VARCHAR(30) NOT NULL,
+    bdate DATE,
+    address VARCHAR(100),
+    gender CHAR(1),
+    salary DECIMAL(10,2),
+    super_ssn CHAR(9),
+    Dno INT,
+    PRIMARY KEY (ssn)
+);
+
+CREATE TABLE DEPARTMENT (
+    Dnumber INT NOT NULL,
+    Dname VARCHAR(30) NOT NULL,
+    mgr_ssn CHAR(9),
+    mgr_start_date DATE,
+    PRIMARY KEY (Dnumber)
+);
+
+CREATE TABLE PROJECT (
+    Pnumber INT NOT NULL,
+    Pname VARCHAR(30) NOT NULL,
+    Plocation VARCHAR(50),
+    Dno INT,
+    PRIMARY KEY (Pnumber)
+);
+
+CREATE TABLE WORKS_ON (
+    essn CHAR(9) NOT NULL,
+    Pno INT NOT NULL,
+    hours DECIMAL(4,1),
+    PRIMARY KEY (essn, Pno)
+);
+
+CREATE TABLE DEPENDENT (
+    essn CHAR(9) NOT NULL,
+    dependent_name VARCHAR(30) NOT NULL,
+    gender CHAR(1),
+    bdate DATE,
+    relationship VARCHAR(20),
+    PRIMARY KEY (essn, dependent_name)
+);
+
+ALTER TABLE EMPLOYEE ADD CONSTRAINT fk_emp_dept FOREIGN KEY (Dno)
+    REFERENCES DEPARTMENT(Dnumber);
+
+ALTER TABLE EMPLOYEE ADD CONSTRAINT fk_emp_super FOREIGN KEY (super_ssn)
+    REFERENCES EMPLOYEE(ssn);
+
+ALTER TABLE DEPARTMENT ADD CONSTRAINT fk_dept_mgr FOREIGN KEY (mgr_ssn)
+    REFERENCES EMPLOYEE(ssn);
+
+ALTER TABLE PROJECT ADD CONSTRAINT fk_proj_dept FOREIGN KEY (Dno)
+    REFERENCES DEPARTMENT(Dnumber);
+
+ALTER TABLE WORKS_ON ADD CONSTRAINT fk_works_emp FOREIGN KEY (essn)
+    REFERENCES EMPLOYEE(ssn);
+
+ALTER TABLE WORKS_ON ADD CONSTRAINT fk_works_proj FOREIGN KEY (Pno)
+    REFERENCES PROJECT(Pnumber);
+
+ALTER TABLE DEPENDENT ADD CONSTRAINT fk_dep_emp FOREIGN KEY (essn)
+    REFERENCES EMPLOYEE(ssn);
