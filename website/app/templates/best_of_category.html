@@ -1,0 +1,48 @@
+{% extends 'lib_base.html' %}
+{% block title %}Best of the category{% endblock %}
+{% block heading %}Best of the category{% endblock %}
+{% block content %}
+<div class="section-head"><h3>The most expensive book of each category</h3></div>
+{% if not best %}
+    <p class="empty">No data.</p>
+{% else %}
+<div class="table-wrap">
+    <table class="data">
+        <tr>
+            <th>Category</th>
+            <th>Title</th>
+            <th>Price</th>
+        </tr>
+        {% for b in best %}
+        <tr>
+            <td>{{ b.category }}</td>
+            <td>{{ b.title }}</td>
+            <td>{{ '%.2f'|format(b.price) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+<div class="section-head"><h3>Books that cost more than the average price of their own category</h3></div>
+{% if not above_category %}
+    <p class="empty">No book found.</p>
+{% else %}
+<div class="table-wrap">
+    <table class="data">
+        <tr>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Price</th>
+        </tr>
+        {% for b in above_category %}
+        <tr>
+            <td>{{ b.title }}</td>
+            <td>{{ b.category }}</td>
+            <td>{{ '%.2f'|format(b.price) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'lib_base.html' %}
+{% block title %}Most borrowed{% endblock %}
+{% block heading %}Most borrowed{% endblock %}
+{% block content %}
+<div class="section-head"><h3>The 3 books with the most loans</h3></div>
+{% if not top_books %}
+    <p class="empty">No loans yet.</p>
+{% else %}
+<div class="table-wrap">
+    <table class="data">
+        <tr>
+            <th>#</th>
+            <th>Title</th>
+            <th>Times borrowed</th>
+        </tr>
+        {% for r in top_books %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ r.title }}</td>
+            <td>{{ r.times_borrowed }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+<div class="section-head"><h3>The member with the most loans</h3></div>
+{% if not top_member %}
+    <p class="empty">No loans yet.</p>
+{% else %}
+<div class="table-wrap">
+    <table class="data">
+        <tr>
+            <th>Member</th>
+            <th>Loans</th>
+        </tr>
+        <tr>
+            <td>{{ top_member.member }}</td>
+            <td>{{ top_member.total_loans }}</td>
+        </tr>
+    </table>
+</div>
+{% endif %}
+{% endblock %}
