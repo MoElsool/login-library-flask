@@ -3,624 +3,80 @@ Run order:
     mysql -u root -p < problem1_DML.sql
     mysql -u root -p company
 
-INTERSECT and EXCEPT (Q1.8) need MySQL 8.0.31 or later.
-The data is the one of problem1_DML.sql. Q1.10(c) changes one salary; run problem1_DML.sql again to go back to the first data.
 
-
-Q1.1  Scalar subquery. (a) Employees who earn more than the average salary of the company. (b) The employee(s) with the highest salary, using MAX in a subquery.
-
-(a)
+Q1.1  Insert a row in DEPARTMENT that references a row in EMPLOYEE, then try to delete the referenced row.
 
 SQL:
-    SELECT fname, lname, salary
-    FROM EMPLOYEE
-    WHERE salary > (SELECT AVG(salary) FROM EMPLOYEE)
-    ORDER BY salary DESC;
+    INSERT INTO DEPARTMENT (Dnumber, Dname, mgr_ssn, mgr_start_date)
+    VALUES (4, 'Research', '321654987', '2024-02-01');
 
-Output:
-    +---------+---------+----------+
-    | fname   | lname   | salary   |
-    +---------+---------+----------+
-    | Youssef | Nabil   | 15000.00 |
-    | Ahmed   | Hassan  | 12000.00 |
-    | Sara    | Mostafa |  9500.00 |
-    | Omar    | Khaled  |  8200.50 |
-    +---------+---------+----------+
-    4 rows in set (0.00 sec)
-
-(b)
-
-SQL:
-    SELECT fname, lname, salary
-    FROM EMPLOYEE
-    WHERE salary = (SELECT MAX(salary) FROM EMPLOYEE);
-
-Output:
-    +---------+-------+----------+
-    | fname   | lname | salary   |
-    +---------+-------+----------+
-    | Youssef | Nabil | 15000.00 |
-    +---------+-------+----------+
-    1 row in set (0.00 sec)
-
--- The subquery returns one value (the average or the maximum), so it can be used with > and =.
-
-
-Q1.2  EXISTS, NOT EXISTS.
-
-(a) works on at least one project
-
-SQL:
-    SELECT e.fname, e.lname
-    FROM EMPLOYEE e
-    WHERE EXISTS (SELECT * FROM WORKS_ON w WHERE w.essn = e.ssn)
-    ORDER BY e.ssn;
-
-Output:
-    +---------+---------+
-    | fname   | lname   |
-    +---------+---------+
-    | Ahmed   | Hassan  |
-    | Mona    | Adel    |
-    | Tarek   | Ali     |
-    | Omar    | Khaled  |
-    | Youssef | Nabil   |
-    | Sara    | Mostafa |
-    +---------+---------+
-    6 rows in set (0.00 sec)
-
-(b) works on no project
-
-SQL:
-    SELECT e.fname, e.lname
-    FROM EMPLOYEE e
-    WHERE NOT EXISTS (SELECT * FROM WORKS_ON w WHERE w.essn = e.ssn)
-    ORDER BY e.ssn;
-
-Output:
-    +-------+-------+
-    | fname | lname |
-    +-------+-------+
-    | Karim | Fathy |
-    | Laila | Ramy  |
-    +-------+-------+
-    2 rows in set (0.00 sec)
-
-(c) has at least one dependent
-
-SQL:
-    SELECT e.fname, e.lname
-    FROM EMPLOYEE e
-    WHERE EXISTS (SELECT * FROM DEPENDENT d WHERE d.essn = e.ssn)
-    ORDER BY e.ssn;
-
-Output:
-    +---------+---------+
-    | fname   | lname   |
-    +---------+---------+
-    | Ahmed   | Hassan  |
-    | Youssef | Nabil   |
-    | Sara    | Mostafa |
-    +---------+---------+
-    3 rows in set (0.00 sec)
-
-(d) has no dependent
-
-SQL:
-    SELECT e.fname, e.lname
-    FROM EMPLOYEE e
-    WHERE NOT EXISTS (SELECT * FROM DEPENDENT d WHERE d.essn = e.ssn)
-    ORDER BY e.ssn;
-
-Output:
-    +-------+--------+
-    | fname | lname  |
-    +-------+--------+
-    | Karim | Fathy  |
-    | Mona  | Adel   |
-    | Laila | Ramy   |
-    | Tarek | Ali    |
-    | Omar  | Khaled |
-    +-------+--------+
-    5 rows in set (0.00 sec)
-
-(e) is not the supervisor of anyone
-
-SQL:
-    SELECT e.fname, e.lname
-    FROM EMPLOYEE e
-    WHERE NOT EXISTS (SELECT * FROM EMPLOYEE x WHERE x.super_ssn = e.ssn)
-    ORDER BY e.ssn;
-
-Output:
-    +-------+--------+
-    | fname | lname  |
-    +-------+--------+
-    | Karim | Fathy  |
-    | Mona  | Adel   |
-    | Tarek | Ali    |
-    | Omar  | Khaled |
-    +-------+--------+
-    4 rows in set (0.00 sec)
-
-(f) departments that control no project
-
-SQL:
-    SELECT d.Dnumber, d.Dname
-    FROM DEPARTMENT d
-    WHERE NOT EXISTS (SELECT * FROM PROJECT p WHERE p.Dno = d.Dnumber)
-    ORDER BY d.Dnumber;
-
-Output:
-    +---------+----------+
-    | Dnumber | Dname    |
-    +---------+----------+
-    |       4 | HR       |
-    |       5 | Research |
-    +---------+----------+
-    2 rows in set (0.00 sec)
-
-
-Q1.3  ANY, ALL. I chose department 2 (Marketing).
-
-(a) more than every employee of department 2
-
-SQL:
-    SELECT fname, lname, salary
-    FROM EMPLOYEE
-    WHERE salary > ALL (SELECT salary FROM EMPLOYEE WHERE Dno = 2)
-    ORDER BY salary DESC;
-
-Output:
-    +---------+--------+----------+
-    | fname   | lname  | salary   |
-    +---------+--------+----------+
-    | Youssef | Nabil  | 15000.00 |
-    | Ahmed   | Hassan | 12000.00 |
-    +---------+--------+----------+
-    2 rows in set (0.00 sec)
-
-(b) more than at least one employee of department 2
-
-SQL:
-    SELECT fname, lname, salary
-    FROM EMPLOYEE
-    WHERE salary > ANY (SELECT salary FROM EMPLOYEE WHERE Dno = 2)
-    ORDER BY salary DESC;
-
-Output:
-    +---------+---------+----------+
-    | fname   | lname   | salary   |
-    +---------+---------+----------+
-    | Youssef | Nabil   | 15000.00 |
-    | Ahmed   | Hassan  | 12000.00 |
-    | Sara    | Mostafa |  9500.00 |
-    | Omar    | Khaled  |  8200.50 |
-    +---------+---------+----------+
-    4 rows in set (0.00 sec)
-
-(c) (a) again with MAX
-
-SQL:
-    SELECT fname, lname, salary
-    FROM EMPLOYEE
-    WHERE salary > (SELECT MAX(salary) FROM EMPLOYEE WHERE Dno = 2)
-    ORDER BY salary DESC;
-
-Output:
-    +---------+--------+----------+
-    | fname   | lname  | salary   |
-    +---------+--------+----------+
-    | Youssef | Nabil  | 15000.00 |
-    | Ahmed   | Hassan | 12000.00 |
-    +---------+--------+----------+
-    2 rows in set (0.00 sec)
-
--- > ALL means bigger than the maximum, and > ANY means bigger than the minimum, so (c) gives the same rows as (a).
-
-
-Q1.4  Correlated subquery.
-
-(a) more than the average salary of their own department
-
-SQL:
-    SELECT e.fname, e.lname, e.salary
-    FROM EMPLOYEE e
-    WHERE e.salary > (SELECT AVG(x.salary) FROM EMPLOYEE x WHERE x.Dno = e.Dno)
-    ORDER BY e.ssn;
-
-Output:
-    +-------+---------+----------+
-    | fname | lname   | salary   |
-    +-------+---------+----------+
-    | Ahmed | Hassan  | 12000.00 |
-    | Laila | Ramy    |  4500.00 |
-    | Sara  | Mostafa |  9500.00 |
-    +-------+---------+----------+
-    3 rows in set (0.00 sec)
-
-(b) salary and the average of the department in the same row
-
-SQL:
-    SELECT e.fname, e.lname, e.salary,
-           (SELECT AVG(x.salary) FROM EMPLOYEE x WHERE x.Dno = e.Dno) AS avg_salary
-    FROM EMPLOYEE e
-    ORDER BY e.ssn;
-
-Output:
-    +---------+---------+----------+--------------+
-    | fname   | lname   | salary   | avg_salary   |
-    +---------+---------+----------+--------------+
-    | Ahmed   | Hassan  | 12000.00 |  8466.833333 |
-    | Karim   | Fathy   |  2800.00 |  3650.000000 |
-    | Mona    | Adel    |  7000.00 |  8250.000000 |
-    | Laila   | Ramy    |  4500.00 |  3650.000000 |
-    | Tarek   | Ali     |  5200.00 |  8466.833333 |
-    | Omar    | Khaled  |  8200.50 |  8466.833333 |
-    | Youssef | Nabil   | 15000.00 | 15000.000000 |
-    | Sara    | Mostafa |  9500.00 |  8250.000000 |
-    +---------+---------+----------+--------------+
-    8 rows in set (0.00 sec)
-
--- A correlated subquery uses a column of the outer query, so it runs again for each outer row; a non-correlated one does not, so it runs only once.
-
-
-Q1.5  Subquery in FROM and HAVING.
-
-(a) the highest average salary of a department
-
-SQL:
-    SELECT MAX(t.avg_sal) AS highest_avg
-    FROM (SELECT Dno, AVG(salary) AS avg_sal
-          FROM EMPLOYEE
-          GROUP BY Dno) t;
-
-Output:
-    +--------------+
-    | highest_avg  |
-    +--------------+
-    | 15000.000000 |
-    +--------------+
-    1 row in set (0.00 sec)
-
-(b) departments whose average salary is higher than the average of the company
-
-SQL:
-    SELECT d.Dname, AVG(e.salary) AS avg_salary
-    FROM DEPARTMENT d
-    JOIN EMPLOYEE e ON e.Dno = d.Dnumber
-    GROUP BY d.Dnumber, d.Dname
-    HAVING AVG(e.salary) > (SELECT AVG(salary) FROM EMPLOYEE)
-    ORDER BY d.Dnumber;
-
-Output:
-    +-------------+--------------+
-    | Dname       | avg_salary   |
-    +-------------+--------------+
-    | Engineering |  8466.833333 |
-    | Marketing   |  8250.000000 |
-    | Finance     | 15000.000000 |
-    +-------------+--------------+
-    3 rows in set (0.00 sec)
-
-
-Q1.6  Division. Employees who work on all the projects of department 1 (it has 2 projects: 10 and 40).
-
-SQL:
-    SELECT e.fname, e.lname
-    FROM EMPLOYEE e
-    WHERE NOT EXISTS (SELECT *
-                      FROM PROJECT p
-                      WHERE p.Dno = 1
-                        AND NOT EXISTS (SELECT *
-                                        FROM WORKS_ON w
-                                        WHERE w.essn = e.ssn AND w.Pno = p.Pnumber));
-
-Output:
-    +-------+--------+
-    | fname | lname  |
-    +-------+--------+
-    | Omar  | Khaled |
-    +-------+--------+
-    1 row in set (0.00 sec)
-
--- Read it as: there is no project of department 1 on which the employee does not work.
-
-
-Q1.7  UNION.
-
-(a) last names of the employees and names of the dependents, each name once
-
-SQL:
-    SELECT lname AS name FROM EMPLOYEE
-    UNION
-    SELECT dependent_name FROM DEPENDENT
-    ORDER BY name;
-
-Output:
-    +---------+
-    | name    |
-    +---------+
-    | Adel    |
-    | Ali     |
-    | Fathy   |
-    | Hassan  |
-    | Khaled  |
-    | Mostafa |
-    | Nabil   |
-    | Ramy    |
-    | Salma   |
-    | Yara    |
-    +---------+
-    10 rows in set (0.00 sec)
-
-(b) the same list with UNION ALL
-
-SQL:
-    SELECT lname AS name FROM EMPLOYEE
-    UNION ALL
-    SELECT dependent_name FROM DEPENDENT
-    ORDER BY name;
-
-Output:
-    +---------+
-    | name    |
-    +---------+
-    | Adel    |
-    | Adel    |
-    | Ali     |
-    | Fathy   |
-    | Hassan  |
-    | Hassan  |
-    | Khaled  |
-    | Mostafa |
-    | Nabil   |
-    | Ramy    |
-    | Salma   |
-    | Yara    |
-    +---------+
-    12 rows in set (0.00 sec)
-
--- UNION removes the repeated rows (Adel and Hassan appear once), UNION ALL keeps all of them (Adel and Hassan appear twice).
-
-(c) with the column person_type
-
-SQL:
-    SELECT lname AS name, 'Employee' AS person_type FROM EMPLOYEE
-    UNION
-    SELECT dependent_name, 'Dependent' FROM DEPENDENT
-    ORDER BY name;
-
-Output:
-    +---------+-------------+
-    | name    | person_type |
-    +---------+-------------+
-    | Adel    | Dependent   |
-    | Adel    | Employee    |
-    | Ali     | Employee    |
-    | Fathy   | Employee    |
-    | Hassan  | Dependent   |
-    | Hassan  | Employee    |
-    | Khaled  | Employee    |
-    | Mostafa | Employee    |
-    | Nabil   | Employee    |
-    | Ramy    | Employee    |
-    | Salma   | Dependent   |
-    | Yara    | Dependent   |
-    +---------+-------------+
-    12 rows in set (0.00 sec)
-
--- Adel and Hassan appear twice here, because the rows are different now (person_type is not the same).
-
-
-Q1.8  INTERSECT, EXCEPT (MySQL 8.0.31 or later).
-
-(a) departments that have employees and also projects
-
-SQL:
-    SELECT Dno FROM EMPLOYEE
-    INTERSECT
-    SELECT Dno FROM PROJECT
-    ORDER BY Dno;
-
-Output:
-    +-----+
-    | Dno |
-    +-----+
-    |   1 |
-    |   2 |
-    |   3 |
-    +-----+
-    3 rows in set (0.00 sec)
-
-(b) departments that have employees but no project
-
-SQL:
-    SELECT Dno FROM EMPLOYEE
-    EXCEPT
-    SELECT Dno FROM PROJECT
-    ORDER BY Dno;
-
-Output:
-    +-----+
-    | Dno |
-    +-----+
-    |   4 |
-    +-----+
-    1 row in set (0.00 sec)
-
-(c) (b) without EXCEPT
-
-SQL:
-    SELECT DISTINCT e.Dno
-    FROM EMPLOYEE e
-    WHERE NOT EXISTS (SELECT * FROM PROJECT p WHERE p.Dno = e.Dno);
-
-Output:
-    +-----+
-    | Dno |
-    +-----+
-    |   4 |
-    +-----+
-    1 row in set (0.00 sec)
-
-
-Q1.9  CASE.
-
-(a) salary level of every employee
-
-SQL:
-    SELECT fname, lname, salary,
-           CASE WHEN salary < 3000 THEN 'Low'
-                WHEN salary <= 6000 THEN 'Medium'
-                ELSE 'High' END AS salary_level
-    FROM EMPLOYEE
-    ORDER BY salary;
-
-Output:
-    +---------+---------+----------+--------------+
-    | fname   | lname   | salary   | salary_level |
-    +---------+---------+----------+--------------+
-    | Karim   | Fathy   |  2800.00 | Low          |
-    | Laila   | Ramy    |  4500.00 | Medium       |
-    | Tarek   | Ali     |  5200.00 | Medium       |
-    | Mona    | Adel    |  7000.00 | High         |
-    | Omar    | Khaled  |  8200.50 | High         |
-    | Sara    | Mostafa |  9500.00 | High         |
-    | Ahmed   | Hassan  | 12000.00 | High         |
-    | Youssef | Nabil   | 15000.00 | High         |
-    +---------+---------+----------+--------------+
-    8 rows in set (0.00 sec)
-
-(b) number of employees of each level
-
-SQL:
-    SELECT CASE WHEN salary < 3000 THEN 'Low'
-                WHEN salary <= 6000 THEN 'Medium'
-                ELSE 'High' END AS salary_level,
-           COUNT(*) AS employees
-    FROM EMPLOYEE
-    GROUP BY salary_level
-    ORDER BY MIN(salary);
-
-Output:
-    +--------------+-----------+
-    | salary_level | employees |
-    +--------------+-----------+
-    | Low          |         1 |
-    | Medium       |         2 |
-    | High         |         5 |
-    +--------------+-----------+
-    3 rows in set (0.00 sec)
-
-
-Q1.10  VIEW.
-
-(a) create the view dept_summary
-
-SQL:
-    CREATE VIEW dept_summary AS
-    SELECT d.Dname,
-           COUNT(e.ssn) AS num_employees,
-           COALESCE(SUM(e.salary), 0) AS total_salary
-    FROM DEPARTMENT d
-    LEFT JOIN EMPLOYEE e ON e.Dno = d.Dnumber
-    GROUP BY d.Dnumber, d.Dname;
-
-Output:
-    Query OK, 0 rows affected (0.01 sec)
-
-(a) look at it
-
-SQL:
-    SELECT * FROM dept_summary ORDER BY Dname;
-
-Output:
-    +-------------+---------------+--------------+
-    | Dname       | num_employees | total_salary |
-    +-------------+---------------+--------------+
-    | Engineering |             3 |     25400.50 |
-    | Finance     |             1 |     15000.00 |
-    | HR          |             2 |      7300.00 |
-    | Marketing   |             2 |     16500.00 |
-    | Research    |             0 |         0.00 |
-    +-------------+---------------+--------------+
-    5 rows in set (0.00 sec)
-
-(b) departments with more than 1 employee
-
-SQL:
-    SELECT * FROM dept_summary WHERE num_employees > 1 ORDER BY Dname;
-
-Output:
-    +-------------+---------------+--------------+
-    | Dname       | num_employees | total_salary |
-    +-------------+---------------+--------------+
-    | Engineering |             3 |     25400.50 |
-    | HR          |             2 |      7300.00 |
-    | Marketing   |             2 |     16500.00 |
-    +-------------+---------------+--------------+
-    3 rows in set (0.00 sec)
-
-(c) raise for Karim Fathy, then select again
-
-SQL:
-    UPDATE EMPLOYEE SET salary = salary + 500 WHERE ssn = '222333444';
+    DELETE FROM EMPLOYEE WHERE ssn = '321654987';
 
 Output:
     Query OK, 1 row affected (0.01 sec)
-    Rows matched: 1  Changed: 1  Warnings: 0
 
-(c)
+    ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`company`.`department`, CONSTRAINT `fk_dept_mgr` FOREIGN KEY (`mgr_ssn`) REFERENCES `employee` (`ssn`))
 
-SQL:
-    SELECT * FROM dept_summary ORDER BY Dname;
+What happens: the insert works because employee 321654987 exists. The delete is rejected, because department 4 still has this employee as its manager, so deleting the employee would leave mgr_ssn pointing to nothing. The employee row is still in the table. To delete it, first change or delete the department that uses it.
 
-Output:
-    +-------------+---------------+--------------+
-    | Dname       | num_employees | total_salary |
-    +-------------+---------------+--------------+
-    | Engineering |             3 |     25400.50 |
-    | Finance     |             1 |     15000.00 |
-    | HR          |             2 |      7800.00 |
-    | Marketing   |             2 |     16500.00 |
-    | Research    |             0 |         0.00 |
-    +-------------+---------------+--------------+
-    5 rows in set (0.00 sec)
 
--- Only total_salary of HR changed (7300.00 to 7800.00), because a view keeps the query and not the data, so MySQL runs the query again on the current rows.
-
-(d) remove the view
+Q1.2  Insert a row in PROJECT that references a DEPARTMENT that doesn't exist yet.
 
 SQL:
-    DROP VIEW dept_summary;
+    INSERT INTO PROJECT (Pnumber, Pname, Plocation, Dno)
+    VALUES (50, 'Data Migration', 'Alexandria', 99);
 
 Output:
-    Query OK, 0 rows affected (0.01 sec)
+    ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`company`.`project`, CONSTRAINT `fk_proj_dept` FOREIGN KEY (`Dno`) REFERENCES `department` (`Dnumber`))
+
+What happens: MySQL rejects the insert and no row is added, because there is no department with Dnumber 99. The department has to be inserted first, then the project. Using NULL for Dno would also be accepted.
 
 
-Q1.11  JOIN + COALESCE. Every project with its department, number of employees and total hours.
+Q1.3  If mgr_ssn and Dno are both NOT NULL, how do you insert the first row in EMPLOYEE or DEPARTMENT?
+
+Each table needs a row that is in the other table first: an employee needs an existing department and a department needs an existing employee as manager, so neither can go first. I tried it in a separate database called q13 so the company data stays untouched.
 
 SQL:
-    SELECT p.Pname, d.Dname,
-           COUNT(w.essn) AS num_employees,
-           COALESCE(SUM(w.hours), 0) AS total_hours
-    FROM PROJECT p
-    JOIN DEPARTMENT d ON p.Dno = d.Dnumber
-    LEFT JOIN WORKS_ON w ON w.Pno = p.Pnumber
-    GROUP BY p.Pnumber, p.Pname, d.Dname
-    ORDER BY total_hours DESC;
+    DROP DATABASE IF EXISTS q13;
+    CREATE DATABASE q13;
+    USE q13;
+
+    CREATE TABLE EMPLOYEE (
+        ssn CHAR(9) NOT NULL,
+        fname VARCHAR(30),
+        Dno INT NOT NULL,
+        PRIMARY KEY (ssn)
+    );
+    CREATE TABLE DEPARTMENT (
+        Dnumber INT NOT NULL,
+        Dname VARCHAR(30),
+        mgr_ssn CHAR(9) NOT NULL,
+        PRIMARY KEY (Dnumber)
+    );
+    ALTER TABLE EMPLOYEE ADD FOREIGN KEY (Dno) REFERENCES DEPARTMENT(Dnumber);
+    ALTER TABLE DEPARTMENT ADD FOREIGN KEY (mgr_ssn) REFERENCES EMPLOYEE(ssn);
+
+    INSERT INTO EMPLOYEE VALUES ('111111111', 'Ahmed', 1);
+    INSERT INTO DEPARTMENT VALUES (1, 'Engineering', '111111111');
 
 Output:
-    +------------------+-------------+---------------+-------------+
-    | Pname            | Dname       | num_employees | total_hours |
-    +------------------+-------------+---------------+-------------+
-    | Ad Campaign      | Marketing   |             3 |        47.0 |
-    | Mobile App       | Engineering |             3 |        42.5 |
-    | Website Redesign | Engineering |             2 |        35.5 |
-    | Budget Audit     | Finance     |             1 |        25.0 |
-    | Staff Training   | Marketing   |             0 |         0.0 |
-    +------------------+-------------+---------------+-------------+
-    5 rows in set (0.00 sec)
+    ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`q13`.`employee`, CONSTRAINT `employee_ibfk_1` FOREIGN KEY (`Dno`) REFERENCES `department` (`Dnumber`))
+    ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`q13`.`department`, CONSTRAINT `department_ibfk_1` FOREIGN KEY (`mgr_ssn`) REFERENCES `employee` (`ssn`))
 
--- COUNT(w.essn) counts only real rows, so Staff Training gets 0, and COALESCE shows 0 instead of NULL for its total hours.
+Both inserts fail. The way out is to turn the foreign key check off for the first rows, insert both, then turn it back on:
+
+SQL:
+    SET FOREIGN_KEY_CHECKS = 0;
+    INSERT INTO EMPLOYEE VALUES ('111111111', 'Ahmed', 1);
+    INSERT INTO DEPARTMENT VALUES (1, 'Engineering', '111111111');
+    SET FOREIGN_KEY_CHECKS = 1;
+
+Output:
+    Query OK, 0 rows affected (0.00 sec)
+    Query OK, 1 row affected (0.01 sec)
+    Query OK, 1 row affected (0.00 sec)
+    Query OK, 0 rows affected (0.00 sec)
+
+The other way, which is what I did in problem1_DML.sql, is to leave one of the two columns nullable: insert the employees with Dno = NULL, insert the departments, then UPDATE the employees' Dno.
+
+    DROP DATABASE q13;

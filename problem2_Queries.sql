@@ -1,126 +1,102 @@
 USE library;
 
 -- F2.1
--- books that cost more than the average price of the library, most expensive first (uses the view book_details)
-SELECT title, price,
-       (SELECT AVG(price) FROM BOOK) AS average_price
-FROM book_details
-WHERE price > (SELECT AVG(price) FROM BOOK)
-ORDER BY price DESC;
+-- search books: title keyword, price between min and max, one category, cheapest first
+SELECT b.book_id, b.title, b.price, b.publish_year, c.name AS category
+FROM BOOK b
+JOIN CATEGORY c ON b.category_id = c.category_id
+WHERE b.title LIKE '%The%'
+  AND b.price BETWEEN 8 AND 20
+  AND b.category_id = 1
+ORDER BY b.price ASC;
 
 -- F2.2
--- (a) books that were never borrowed
-SELECT b.book_id, b.title, b.price
+-- catalogue: author, publisher and category names instead of the ids
+SELECT b.book_id, b.title, a.name AS author, p.name AS publisher,
+       c.name AS category, b.publish_year, b.price
 FROM BOOK b
-WHERE NOT EXISTS (SELECT * FROM LOAN l WHERE l.book_id = b.book_id)
+JOIN AUTHOR a ON b.author_id = a.author_id
+JOIN PUBLISHER p ON b.publisher_id = p.publisher_id
+JOIN CATEGORY c ON b.category_id = c.category_id
 ORDER BY b.book_id;
 
--- F2.2
+-- F2.3
+-- (a) number of books and average price of each category
+SELECT c.name AS category, COUNT(b.book_id) AS total_books, AVG(b.price) AS average_price
+FROM CATEGORY c
+JOIN BOOK b ON c.category_id = b.category_id
+GROUP BY c.category_id, c.name
+ORDER BY c.name;
+
+-- F2.3
+-- (b) authors who wrote at least 2 books
+SELECT a.name AS author, COUNT(b.book_id) AS total_books
+FROM AUTHOR a
+JOIN BOOK b ON a.author_id = b.author_id
+GROUP BY a.author_id, a.name
+HAVING COUNT(b.book_id) >= 2
+ORDER BY total_books DESC, a.name;
+
+-- F2.3
+-- (c) total, smallest and largest price of the whole library
+SELECT SUM(price) AS total_price, MIN(price) AS smallest_price, MAX(price) AS largest_price
+FROM BOOK;
+
+-- F2.4
+-- (a) loans not returned yet, with the book title and the member name
+SELECT l.loan_id, b.title AS book, m.name AS member, l.loan_date
+FROM LOAN l
+JOIN BOOK b ON l.book_id = b.book_id
+JOIN MEMBER m ON l.member_id = m.member_id
+WHERE l.return_date IS NULL
+ORDER BY l.loan_date;
+
+-- F2.4
 -- (b) members who never borrowed a book
 SELECT m.member_id, m.name, m.email, m.join_date
 FROM MEMBER m
-WHERE NOT EXISTS (SELECT * FROM LOAN l WHERE l.member_id = m.member_id)
-ORDER BY m.member_id;
-
--- F2.3
--- (a) the most expensive book of each category (correlated subquery, uses the view book_details)
-SELECT bd.category, bd.title, bd.price
-FROM book_details bd
-WHERE bd.price = (SELECT MAX(b.price) FROM BOOK b WHERE b.category_id = bd.category_id)
-ORDER BY bd.category;
-
--- F2.3
--- (b) books that cost more than the average price of their own category
-SELECT bd.title, bd.category, bd.price
-FROM book_details bd
-WHERE bd.price > (SELECT AVG(b.price) FROM BOOK b WHERE b.category_id = bd.category_id)
-ORDER BY bd.category, bd.price DESC;
+LEFT JOIN LOAN l ON m.member_id = l.member_id
+WHERE l.loan_id IS NULL;
 
 -- F2.4
--- (a) the average number of loans per member (members with 0 loans count too)
-SELECT AVG(t.total_loans) AS average_loans
-FROM (SELECT m.member_id, COUNT(l.loan_id) AS total_loans
-      FROM MEMBER m
-      LEFT JOIN LOAN l ON m.member_id = l.member_id
-      GROUP BY m.member_id) t;
+-- (c) books that were never borrowed
+SELECT b.book_id, b.title, b.price
+FROM BOOK b
+LEFT JOIN LOAN l ON b.book_id = l.book_id
+WHERE l.loan_id IS NULL
+ORDER BY b.book_id;
 
--- F2.4
--- (a) members who have more loans than this average
+-- F2.5
+-- (a) the 3 books with the most loans
+SELECT b.title, COUNT(l.loan_id) AS times_borrowed
+FROM BOOK b
+JOIN LOAN l ON b.book_id = l.book_id
+GROUP BY b.book_id, b.title
+ORDER BY times_borrowed DESC, b.title
+LIMIT 3;
+
+-- F2.5
+-- (b) the member with the most loans
 SELECT m.name AS member, COUNT(l.loan_id) AS total_loans
 FROM MEMBER m
 JOIN LOAN l ON m.member_id = l.member_id
 GROUP BY m.member_id, m.name
-HAVING COUNT(l.loan_id) > (SELECT AVG(t.total_loans)
-                           FROM (SELECT COUNT(l2.loan_id) AS total_loans
-                                 FROM MEMBER m2
-                                 LEFT JOIN LOAN l2 ON m2.member_id = l2.member_id
-                                 GROUP BY m2.member_id) t)
-ORDER BY total_loans DESC, m.name;
+ORDER BY total_loans DESC, m.name
+LIMIT 1;
 
--- F2.4
--- (b) authors who have at least one book that was borrowed
-SELECT a.author_id, a.name AS author, a.country
+-- F2.6
+-- (a) every author with the number of books, including authors with 0 books
+SELECT a.author_id, a.name AS author, a.country, COUNT(b.book_id) AS total_books
 FROM AUTHOR a
-WHERE EXISTS (SELECT *
-              FROM BOOK b
-              JOIN LOAN l ON b.book_id = l.book_id
-              WHERE b.author_id = a.author_id)
-ORDER BY a.name;
+LEFT JOIN BOOK b ON a.author_id = b.author_id
+GROUP BY a.author_id, a.name, a.country
+ORDER BY total_books DESC, a.name;
 
--- F2.5
--- (a) every book with its number of reviews, average rating and a label
-SELECT b.book_id, b.title,
-       COUNT(r.review_id) AS total_reviews,
-       COALESCE(ROUND(AVG(r.rating), 2), 0) AS average_rating,
-       CASE WHEN COUNT(r.review_id) = 0 THEN 'No review'
-            WHEN AVG(r.rating) >= 4.5 THEN 'Excellent'
-            WHEN AVG(r.rating) >= 3.5 THEN 'Good'
-            ELSE 'Fair' END AS label
+-- F2.6
+-- (b) books whose author and publisher come from the same country
+SELECT b.title AS book, a.name AS author, p.name AS publisher, a.country
 FROM BOOK b
-LEFT JOIN REVIEW r ON b.book_id = r.book_id
-GROUP BY b.book_id, b.title
-ORDER BY average_rating DESC, b.title;
-
--- F2.5
--- (b) books whose average rating is higher than the average of all the ratings
-SELECT b.title,
-       COUNT(r.review_id) AS total_reviews,
-       ROUND(AVG(r.rating), 2) AS average_rating
-FROM BOOK b
-JOIN REVIEW r ON b.book_id = r.book_id
-GROUP BY b.book_id, b.title
-HAVING AVG(r.rating) > (SELECT AVG(rating) FROM REVIEW)
-ORDER BY average_rating DESC, b.title;
-
--- F2.5
--- (c) the average of all the ratings (shown above table (b) on the page)
-SELECT ROUND(AVG(rating), 2) AS overall_rating
-FROM REVIEW;
-
--- F2.6
--- (a) the countries of the authors and of the publishers, each country once
-SELECT country FROM AUTHOR
-UNION
-SELECT country FROM PUBLISHER
-ORDER BY country;
-
--- F2.6
--- (b) countries that have both an author and a publisher (MySQL 8.0.31 or later)
-SELECT country FROM AUTHOR
-INTERSECT
-SELECT country FROM PUBLISHER
-ORDER BY country;
-
--- F2.6
--- (c) countries that have an author but no publisher (MySQL 8.0.31 or later)
-SELECT country FROM AUTHOR
-EXCEPT
-SELECT country FROM PUBLISHER
-ORDER BY country;
-
--- F2.6
--- (d) the names of the authors and of the members in one list, sorted by name
-SELECT name, 'Author' AS type FROM AUTHOR
-UNION
-SELECT name, 'Member' FROM MEMBER
-ORDER BY name;
+JOIN AUTHOR a ON b.author_id = a.author_id
+JOIN PUBLISHER p ON b.publisher_id = p.publisher_id
+WHERE a.country = p.country
+ORDER BY a.country, b.title;

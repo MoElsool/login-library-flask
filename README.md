@@ -1,4 +1,4 @@
-# Lab 5: Complex Queries in SQL (Company and Library)
+# Lab 4: The Library Database and its Website
 ## 1. Team
 
 | Name | ID 
@@ -8,29 +8,29 @@
 
 Introduction to Database Systems, Alexandria National University, Fall 2026.
 
-This repository has the two problems of Lab 5 and the website. The website is the Lab 2 login application, continued through Lab 3 (library books and authors) and Lab 4 (search and report pages), and now with the six new pages of Lab 5 (nested queries, set operators, CASE, COALESCE and a view).
+This repository has the two problems of Lab 4 and the website. The website is the Lab 2 login application, continued through Lab 3 (library books and authors) and now with the new search and report pages of Problem 2.
 
-## 2. What is in this folder
+## 1. What is in this folder
 
 | File | What it is |
 |---|---|
-| problem1_DDL.sql | creates the `company` database with its five tables (EMPLOYEE with `super_ssn`, DEPARTMENT, PROJECT, WORKS_ON, DEPENDENT) |
-| problem1_DML.sql | inserts the rows (8 employees, 5 departments, 5 projects, 9 works_on rows, 4 dependents) |
-| problem1_Answers.txt | the SQL and the output for Q1.1 to Q1.11 |
-| problem2_DDL.sql | creates the `library` database with its seven tables (AUTHOR, PUBLISHER, CATEGORY, BOOK, MEMBER, LOAN, REVIEW) and the view `book_details` (bonus) |
-| problem2_DML.sql | seed data (10 authors, 3 publishers, 4 categories, 18 books, 5 members, 12 loans, 11 reviews) |
-| problem2_Queries.sql | the SQL of the new pages F2.1 to F2.6, each one after a `-- F2.x` comment |
-| website/ | the website with the library pages and the new pages of Lab 5 |
+| problem1_DDL.sql | creates the `company` database and its tables |
+| problem1_DML.sql | inserts the rows (5 employees, 3 departments, 4 projects) |
+| problem1_Answers.txt | the SQL and the output for Q1.1 to Q1.3 |
+| problem2_DDL.sql | creates the `library` database with its six tables (AUTHOR, PUBLISHER, CATEGORY, BOOK, MEMBER, LOAN) |
+| problem2_DML.sql | seed data (10 authors, 3 publishers, 4 categories, 18 books, 5 members, 12 loans) |
+| problem2_Queries.sql | the SQL of the pages F2.1 to F2.6, each one after a `-- F2.x` comment |
+| website/ | the website with the library pages and the new search and report pages |
 
-## 3. Technology
+## 2. Technology
 
 - **Back end:** Python 3, Flask, PyMySQL (plain SQL with `%s` parameters, no ORM), bcrypt, python-dotenv
 - **Front end:** HTML, CSS (own stylesheet), JavaScript
 - **Database:** MySQL. Three databases are used: `company` (Problem 1), `library` (Problem 2) and `registration` (the Lab 2 users).
 
-## 4. How to run it (from an empty machine)
+## 3. How to run it (from an empty machine)
 
-1. Install **Python 3**, **MySQL Server 8.0.31 or later** (`INTERSECT` and `EXCEPT` need it) and **Git**. Check with `mysql -u root -p -e "SELECT VERSION();"`.
+1. Install **Python 3**, **MySQL Server** and **Git**.
 2. Clone the repository and open the folder:
    ```
    git clone <repository-url>
@@ -61,28 +61,11 @@ This repository has the two problems of Lab 5 and the website. The website is th
    ```
    python main.py
    ```
-8. Open http://127.0.0.1:5000 in the browser, register a new account (or log in). You land on the library page, and the menu on top leads to all the pages.
+8. Open http://127.0.0.1:5000 in the browser, register a new account (or log in). You land on the library page, and the menu on top leads to the new pages.
 
-To try the Problem 1 queries by hand: `mysql -u root -p company`. To run the queries of the new pages: `mysql -u root -p < problem2_Queries.sql`.
+To try the Problem 1 queries by hand: `mysql -u root -p company`.
 
-## 5. Lab 5 pages (Problem 2)
-
-The six new pages are in the menu (the last six buttons) and need a logged-in user. Each page runs the SQL of `problem2_Queries.sql` with the same comment number, `-- F2.1` to `-- F2.6`.
-
-| Page | Address | What it shows |
-|---|---|---|
-| F2.1 Above average | `/library/above-average` | books that cost more than the average price of the library, most expensive first, with the average in each row (scalar subquery) |
-| F2.2 Never borrowed | `/library/never-borrowed` | (a) books that were never borrowed, (b) members who never borrowed (`NOT EXISTS`); same rows as the `LEFT JOIN` of Lab 4 |
-| F2.3 Best of category | `/library/best-of-category` | (a) the most expensive book of each category, (b) books that cost more than the average of their own category (correlated subquery) |
-| F2.4 Active members | `/library/active-members` | (a) the average number of loans per member (members with 0 loans count) and the members above it (derived table), (b) authors with at least one borrowed book (`EXISTS`) |
-| F2.5 Reviews | `/library/reviews` | (a) every book with its number of reviews, its average rating (0 if none) and a label: Excellent (4.5 or more), Good (3.5 or more), Fair, No review (`LEFT JOIN`, `CASE`, `COALESCE`), (b) books above the average of all the ratings (`HAVING`) |
-| F2.6 Countries and people | `/library/countries-people` | (a) countries of the authors and of the publishers (`UNION`), (b) countries with both (`INTERSECT`), (c) countries with an author and no publisher (`EXCEPT`), (d) authors and members in one list with a `type` column |
-
-- **New table REVIEW:** `review_id`, `book_id`, `member_id`, `rating`, `review_date`. `rating` must be between 1 and 5 (`CHECK`), a member can review a book only once (`UNIQUE (book_id, member_id)`), and when a book is deleted its reviews are deleted too (`ON DELETE CASCADE`).
-- **Bonus, view `book_details`:** the join of BOOK, AUTHOR, PUBLISHER and CATEGORY, created in `problem2_DDL.sql`. F2.1 and F2.3 read from it instead of repeating the joins.
-- **Seed data of Lab 5:** 11 reviews. Book 1 (Palace Walk) and book 4 have 2 reviews with different ratings (5 and 4); 10 books have no review; the average of all the ratings is 3.73, and 5 books are above it. The average price of the library is 11.11, and 7 books cost more. The average number of loans per member is 2.4, and 3 members are above it. Colombia, Brazil, Russia, Japan and Turkey have an author and no publisher; Spain has a publisher and no author.
-
-## 6. Lab 4 pages
+## 4. Lab 4 pages (Problem 2)
 
 All the new pages are in the menu under the title of the library page and need a logged-in user. The SQL of each page is also in `problem2_Queries.sql`, so it can be run in the MySQL client.
 
@@ -111,7 +94,7 @@ The page `/library/borrow` lets a member borrow a book:
 
 The data of `problem2_DML.sql` has what the discussion needs: Naguib Mahfouz and Taha Hussein are both from Egypt; Elif Shafak has no books; Naguib Mahfouz wrote 3 books; Dar El Shorouk is a publisher from Egypt (like two authors) and Penguin Books from the United Kingdom (like three authors); "The Brothers Karamazov" (16.50) and "Kafka on the Shore" (15.75) cost between 15 and 20; many books were never borrowed; Mariam Samir has no loans; three loans have no `return_date` yet.
 
-## 7. Lab 3 pages (books and authors)
+## 5. Lab 3 pages (books and authors)
 
 These pages came from Lab 3 and are only adjusted to the new schema. The `/library` page shows the table of books and the table of authors.
 
@@ -122,7 +105,7 @@ These pages came from Lab 3 and are only adjusted to the new schema. The `/libra
 - **Images:** optional cover (books) and photo (authors), saved in `website/app/static/uploads/`.
 - **Checks on the server:** an empty title or name, a wrong price or year, and an author, publisher or category that does not exist are refused with a message.
 
-## 8. Lab 2 features (login)
+## 6. Lab 2 features (login)
 
 The Lab 2 login as described in the Lab 2 report.
 

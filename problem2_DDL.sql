@@ -55,27 +55,3 @@ CREATE TABLE LOAN (
     FOREIGN KEY (book_id) REFERENCES BOOK(book_id) ON DELETE CASCADE,
     FOREIGN KEY (member_id) REFERENCES MEMBER(member_id)
 );
-
-CREATE TABLE REVIEW (
-    review_id INT NOT NULL AUTO_INCREMENT,
-    book_id INT NOT NULL,
-    member_id INT NOT NULL,
-    rating INT NOT NULL,
-    review_date DATE,
-    PRIMARY KEY (review_id),
-    FOREIGN KEY (book_id) REFERENCES BOOK(book_id) ON DELETE CASCADE,
-    FOREIGN KEY (member_id) REFERENCES MEMBER(member_id),
-    CHECK (rating BETWEEN 1 AND 5),
-    UNIQUE (book_id, member_id)
-);
-
--- bonus: the join of BOOK, AUTHOR, PUBLISHER and CATEGORY (used in F2.1 and F2.3)
-CREATE VIEW book_details AS
-SELECT b.book_id, b.title, b.price, b.publish_year,
-       b.author_id, a.name AS author,
-       b.publisher_id, p.name AS publisher,
-       b.category_id, c.name AS category
-FROM BOOK b
-JOIN AUTHOR a ON b.author_id = a.author_id
-JOIN PUBLISHER p ON b.publisher_id = p.publisher_id
-JOIN CATEGORY c ON b.category_id = c.category_id;
